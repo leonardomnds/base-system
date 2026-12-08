@@ -19,6 +19,7 @@ model Usuario {
   avatar Bytes? @db.LongBlob
   url_senha String? @db.VarChar(100)
   expiracao_url_senha DateTime?
+  movimentacoes MovimentacaoInstrumento[]
   @@map("usuarios")
 }
 
@@ -88,8 +89,49 @@ model Instrumento {
   ativo Boolean @default(true)
   data_cadastro DateTime @default(now())
   calibracoes Calibracao[]
+  // --- Localização de Instrumentos (controle interno por setor) ---
+  setor_origem_id String? @db.VarChar(100)
+  setorOrigem SetorInstrumento? @relation("InstrumentoSetorOrigem", fields: [setor_origem_id], references: [id], onDelete: SetNull)
+  setor_atual_id String? @db.VarChar(100)
+  setorAtual SetorInstrumento? @relation("InstrumentoSetorAtual", fields: [setor_atual_id], references: [id], onDelete: SetNull)
+  com_quem String? @db.VarChar(100)
+  local_exato String? @db.VarChar(100)
+  movimentado_em DateTime?
+  retorno_previsto DateTime? @db.Date
+  movimentacoes MovimentacaoInstrumento[]
   @@map("instrumentos")
   @@unique([pessoa_id, tag])
+}
+
+// Catálogo de setores internos (ex.: Dimensional, Pressão, Torque, Manutenção).
+// Segue o mesmo padrão simples de CategoriaPessoa/GrupoPessoa.
+model SetorInstrumento {
+  id String @id @default(uuid()) @db.VarChar(100)
+  descricao String @unique @db.VarChar(100)
+  ativo Boolean @default(true)
+  instrumentosOrigem Instrumento[] @relation("InstrumentoSetorOrigem")
+  instrumentosAtual Instrumento[] @relation("InstrumentoSetorAtual")
+  movimentacoesOrigem MovimentacaoInstrumento[] @relation("MovimentacaoSetorOrigem")
+  movimentacoesDestino MovimentacaoInstrumento[] @relation("MovimentacaoSetorDestino")
+  @@map("setores_instrumento")
+}
+
+// Histórico de movimentações de um instrumento entre setores. Nunca é editado
+// ou apagado pela aplicação — é o registro para auditoria (ISO/IEC 17025, 6.4).
+model MovimentacaoInstrumento {
+  id String @id @default(uuid()) @db.VarChar(100)
+  instrumento_id String @db.VarChar(100)
+  instrumento Instrumento @relation(fields: [instrumento_id], references: [id], onDelete: Cascade)
+  setor_origem_id String? @db.VarChar(100)
+  setorOrigem SetorInstrumento? @relation("MovimentacaoSetorOrigem", fields: [setor_origem_id], references: [id], onDelete: SetNull)
+  setor_destino_id String @db.VarChar(100)
+  setorDestino SetorInstrumento @relation("MovimentacaoSetorDestino", fields: [setor_destino_id], references: [id], onDelete: Restrict)
+  quem String @db.VarChar(100)
+  local_exato String? @db.VarChar(100)
+  usuario_id String? @db.VarChar(100)
+  usuario Usuario? @relation(fields: [usuario_id], references: [id], onDelete: SetNull)
+  data_cadastro DateTime @default(now())
+  @@map("instrumentos_movimentacoes")
 }
 
 model Calibracao {
