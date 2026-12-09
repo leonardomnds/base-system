@@ -50,6 +50,11 @@ const sidebarItems : Menu[] = [
         client: true,
       },
       {
+        label: 'Localização de Instrumentos',
+        path: 'instrumentos/localizacao',
+        user: true,
+      },
+      {
         label: 'Usuários',
         path: 'usuarios',
         user: true,
